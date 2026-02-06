@@ -7,22 +7,29 @@ import { TextOutput } from "./TextOutput";
 import { createWorker } from "tesseract.js";
 import { useToast } from "@/hooks/use-toast";
 import { formatExtractedText } from "@/ai/flows/format-extracted-text";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
+import { AccessCodeGate } from "./AccessCodeGate";
+import { Badge } from "@/components/ui/badge";
 
 export function ImageScribeApp() {
   const [image, setImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
+  const [verifiedCode, setVerifiedCode] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleImageSelect = async (imageData: string) => {
     setImage(imageData);
     setExtractedText("");
-    await performOCR(imageData);
+    if (imageData) {
+      await performOCR(imageData);
+    }
   };
 
   const performOCR = async (imageSrc: string) => {
+    if (!verifiedCode) return;
+    
     setIsProcessing(true);
     try {
       const worker = await createWorker('eng');
@@ -71,31 +78,44 @@ export function ImageScribeApp() {
     }
   };
 
+  if (!verifiedCode) {
+    return <AccessCodeGate onVerified={setVerifiedCode} />;
+  }
+
   return (
-    <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-8 items-start fade-in">
-      <div className="space-y-6">
-        <UploadSection 
-          onImageSelect={handleImageSelect} 
-          isProcessing={isProcessing} 
-          currentImage={image}
-        />
-        
-        {isProcessing && (
-          <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-white/50 space-y-4">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-muted-foreground animate-pulse">Running OCR extraction...</p>
-          </div>
-        )}
+    <div className="w-full space-y-8 fade-in">
+      <div className="flex justify-end">
+        <Badge variant="outline" className="px-3 py-1 gap-2 border-green-200 bg-green-50 text-green-700">
+          <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          Subscription Active: {verifiedCode}
+        </Badge>
       </div>
 
-      <div className="space-y-6">
-        <TextOutput 
-          text={extractedText} 
-          setText={setExtractedText}
-          isProcessing={isProcessing}
-          isFormatting={isFormatting}
-          onFormat={handleFormat}
-        />
+      <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div className="space-y-6">
+          <UploadSection 
+            onImageSelect={handleImageSelect} 
+            isProcessing={isProcessing} 
+            currentImage={image}
+          />
+          
+          {isProcessing && (
+            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-white/50 space-y-4">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <p className="text-muted-foreground animate-pulse">Running OCR extraction...</p>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <TextOutput 
+            text={extractedText} 
+            setText={setExtractedText}
+            isProcessing={isProcessing}
+            isFormatting={isFormatting}
+            onFormat={handleFormat}
+          />
+        </div>
       </div>
     </div>
   );

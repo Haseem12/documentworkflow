@@ -1,0 +1,39 @@
+
+{
+  "entities": {
+    "AccessCode": {
+      "title": "Access Code",
+      "description": "A unique code that grants access to the transcription service.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The unique tracking or subscription code."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the code is currently valid for use."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description of the subscription type."
+        }
+      },
+      "required": [
+        "code",
+        "isActive"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "/accessCodes/{codeId}": {
+      "schema": "AccessCode",
+      "description": "Collection of valid subscription and tracking codes."
+    }
+  }
+}
