@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -10,7 +9,7 @@ import { getFirestore, doc, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 
 interface AccessCodeGateProps {
-  onVerified: (code: string) => void;
+  onVerified: (code: string, usageInfo: { maxUses: number; usageCount: number }) => void;
 }
 
 export function AccessCodeGate({ onVerified }: AccessCodeGateProps) {
@@ -28,17 +27,30 @@ export function AccessCodeGate({ onVerified }: AccessCodeGateProps) {
       const codeRef = doc(db, "accessCodes", code.trim());
       const codeSnap = await getDoc(codeRef);
 
-      if (codeSnap.exists() && codeSnap.data().isActive) {
-        toast({
-          title: "Access Granted",
-          description: "Your tracking code has been verified.",
-        });
-        onVerified(code.trim());
+      if (codeSnap.exists()) {
+        const data = codeSnap.data();
+        const { isActive, maxUses, usageCount } = data;
+
+        const isStillValid = maxUses === -1 || usageCount < maxUses;
+
+        if (isActive && isStillValid) {
+          toast({
+            title: "Access Granted",
+            description: "Your tracking code has been verified.",
+          });
+          onVerified(code.trim(), { maxUses, usageCount });
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Access Denied",
+            description: !isActive ? "This code is inactive." : "Usage limit reached for this code.",
+          });
+        }
       } else {
         toast({
           variant: "destructive",
           title: "Invalid Code",
-          description: "This tracking code is either invalid or expired.",
+          description: "This tracking code could not be found.",
         });
       }
     } catch (error) {
@@ -46,7 +58,7 @@ export function AccessCodeGate({ onVerified }: AccessCodeGateProps) {
       toast({
         variant: "destructive",
         title: "Verification Error",
-        description: "Unable to verify the code right now. Please try again.",
+        description: "Unable to verify the code right now.",
       });
     } finally {
       setIsVerifying(false);

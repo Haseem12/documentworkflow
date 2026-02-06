@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "AccessCode": {
@@ -17,11 +16,21 @@
         "description": {
           "type": "string",
           "description": "Optional description of the subscription type."
+        },
+        "maxUses": {
+          "type": "integer",
+          "description": "Maximum number of allowed uses. -1 represents unlimited."
+        },
+        "usageCount": {
+          "type": "integer",
+          "description": "The current number of times this code has been used."
         }
       },
       "required": [
         "code",
-        "isActive"
+        "isActive",
+        "maxUses",
+        "usageCount"
       ]
     }
   },
