@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Abstract background with indigo and white patterns",
+      "imageUrl": "https://images.unsplash.com/photo-1640363877657-537b9f77af76?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhYnN0cmFjdCUyMGluZGlnbyUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzcwMzc0NTE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract indigo background"
+    },
+    {
+      "id": "sample-doc",
+      "description": "A sample document with clear printed text",
+      "imageUrl": "https://images.unsplash.com/photo-1644329771977-0a8c6e3928ae?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwcmludGVkJTIwZG9jdW1lbnR8ZW58MHx8fHwxNzcwMzc0NTE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "printed document"
+    }
+  ]
 }

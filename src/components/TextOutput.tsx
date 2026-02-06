@@ -1,0 +1,110 @@
+
+"use client";
+
+import { useState } from "react";
+import { Copy, Wand2, Check, RefreshCcw, Type } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+
+interface TextOutputProps {
+  text: string;
+  setText: (t: string) => void;
+  isProcessing: boolean;
+  isFormatting: boolean;
+  onFormat: (constraints?: string) => void;
+}
+
+export function TextOutput({ text, setText, isProcessing, isFormatting, onFormat }: TextOutputProps) {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast({
+      title: "Copied to clipboard",
+      description: "You can now paste your text anywhere.",
+    });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <Card className="h-full flex flex-col border-2 overflow-hidden bg-white">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <div className="space-y-1">
+          <CardTitle className="font-headline text-primary flex items-center gap-2">
+            <Type className="w-5 h-5 text-accent" />
+            Extracted Text
+          </CardTitle>
+          <CardDescription>
+            View, edit or format the result.
+          </CardDescription>
+        </div>
+        <div className="flex gap-2">
+          {text && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    onClick={handleCopy}
+                    className={copied ? "text-green-600 border-green-200 bg-green-50" : ""}
+                  >
+                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Copy Text</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="flex-grow p-0 overflow-hidden min-h-[400px]">
+        <div className="relative h-full flex flex-col">
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Text will appear here after extraction..."
+            className="flex-grow rounded-none border-0 border-t border-b resize-none p-6 font-mono text-sm leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0"
+            disabled={isProcessing || isFormatting}
+          />
+          {isFormatting && (
+            <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center z-10 transition-all">
+              <div className="flex flex-col items-center gap-4 bg-white p-6 rounded-xl shadow-xl border-2 border-accent/20">
+                <RefreshCcw className="w-10 h-10 animate-spin text-accent" />
+                <p className="font-medium text-primary animate-pulse">AI is polishing your text...</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+      <CardFooter className="p-4 bg-muted/30 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 overflow-hidden">
+          {text ? (
+            <Badge variant="secondary" className="bg-primary/5 text-primary-foreground/70 font-normal">
+              {text.length} characters
+            </Badge>
+          ) : (
+             <span className="text-xs text-muted-foreground italic">No text yet</span>
+          )}
+        </div>
+        
+        <Button 
+          onClick={() => onFormat()} 
+          disabled={!text || isProcessing || isFormatting}
+          className="bg-accent text-accent-foreground hover:bg-accent/90 glow-amber border-0 font-semibold gap-2 transition-all active:scale-95"
+        >
+          <Wand2 className="w-4 h-4" />
+          AI Format
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
