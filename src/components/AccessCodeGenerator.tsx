@@ -5,7 +5,8 @@ import { Plus, Copy, Check, Loader2, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 const USAGE_TIERS = [
@@ -23,11 +24,11 @@ export function AccessCodeGenerator() {
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [selectedLimit, setSelectedLimit] = useState("10");
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const generateCode = async () => {
     setIsGenerating(true);
-    const db = getFirestore();
     
     const segment1 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const segment2 = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -35,7 +36,7 @@ export function AccessCodeGenerator() {
     const maxUses = parseInt(selectedLimit);
 
     try {
-      await setDoc(doc(db, "accessCodes", newCode), {
+      await setDoc(doc(firestore, "accessCodes", newCode), {
         code: newCode,
         isActive: true,
         createdAt: serverTimestamp(),

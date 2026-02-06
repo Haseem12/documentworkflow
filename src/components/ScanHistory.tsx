@@ -1,9 +1,7 @@
-
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { 
-  getFirestore, 
   collection, 
   query, 
   where, 
@@ -23,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { useFirestore } from "@/firebase";
 
 interface Scan {
   id: string;
@@ -41,13 +39,12 @@ export function ScanHistory({ code, onSelectScan }: ScanHistoryProps) {
   const [scans, setScans] = useState<Scan[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-
-  const db = useMemo(() => getFirestore(), []);
+  const firestore = useFirestore();
 
   useEffect(() => {
     if (!code) return;
 
-    const scansRef = collection(db, "scans");
+    const scansRef = collection(firestore, "scans");
     const q = query(
       scansRef,
       where("codeId", "==", code),
@@ -68,7 +65,7 @@ export function ScanHistory({ code, onSelectScan }: ScanHistoryProps) {
     });
 
     return () => unsubscribe();
-  }, [code, db]);
+  }, [code, firestore]);
 
   const filteredScans = scans.filter(scan => 
     scan.extractedText.toLowerCase().includes(searchTerm.toLowerCase())

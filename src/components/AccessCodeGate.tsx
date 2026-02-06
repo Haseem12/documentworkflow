@@ -5,7 +5,8 @@ import { KeyRound, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { getFirestore, doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 interface AccessCodeGateProps {
@@ -15,6 +16,7 @@ interface AccessCodeGateProps {
 export function AccessCodeGate({ onVerified }: AccessCodeGateProps) {
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -23,8 +25,7 @@ export function AccessCodeGate({ onVerified }: AccessCodeGateProps) {
 
     setIsVerifying(true);
     try {
-      const db = getFirestore();
-      const codeRef = doc(db, "accessCodes", code.trim());
+      const codeRef = doc(firestore, "accessCodes", code.trim());
       const codeSnap = await getDoc(codeRef);
 
       if (codeSnap.exists()) {

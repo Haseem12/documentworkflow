@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -13,7 +12,6 @@ import { AccessCodeGate } from "./AccessCodeGate";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-  getFirestore, 
   doc, 
   updateDoc, 
   increment, 
@@ -21,6 +19,8 @@ import {
   addDoc, 
   serverTimestamp 
 } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
+import { Button } from "@/components/ui/button";
 
 export function ImageScribeApp() {
   const [image, setImage] = useState<string | null>(null);
@@ -29,6 +29,7 @@ export function ImageScribeApp() {
   const [isFormatting, setIsFormatting] = useState(false);
   const [verifiedCode, setVerifiedCode] = useState<string | null>(null);
   const [usage, setUsage] = useState<{ maxUses: number; usageCount: number } | null>(null);
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleVerified = (code: string, usageInfo: { maxUses: number; usageCount: number }) => {
@@ -74,16 +75,14 @@ export function ImageScribeApp() {
       setExtractedText(text);
       await worker.terminate();
       
-      const db = getFirestore();
-      
       // 1. Update usage in Firestore
-      const codeRef = doc(db, "accessCodes", verifiedCode);
+      const codeRef = doc(firestore, "accessCodes", verifiedCode);
       await updateDoc(codeRef, {
         usageCount: increment(1)
       });
 
       // 2. Save scan to history
-      await addDoc(collection(db, "scans"), {
+      await addDoc(collection(firestore, "scans"), {
         codeId: verifiedCode,
         imageUrl: imageSrc,
         extractedText: text,
