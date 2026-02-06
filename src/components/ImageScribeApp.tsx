@@ -19,7 +19,7 @@ import {
   addDoc, 
   serverTimestamp 
 } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { Button } from "@/components/ui/button";
 
 export function ImageScribeApp() {
@@ -75,26 +75,38 @@ export function ImageScribeApp() {
       setExtractedText(text);
       await worker.terminate();
       
-      // 1. Update usage in Firestore
       const codeRef = doc(firestore, "accessCodes", verifiedCode);
-      await updateDoc(codeRef, {
-        usageCount: increment(1)
-      });
-
-      // 2. Save scan to history
-      await addDoc(collection(firestore, "scans"), {
+      const scanData = {
         codeId: verifiedCode,
         imageUrl: imageSrc,
         extractedText: text,
         createdAt: serverTimestamp()
+      };
+
+      // Background update without blocking the UI
+      updateDoc(codeRef, {
+        usageCount: increment(1)
+      }).catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: codeRef.path,
+          operation: 'update',
+          requestResourceData: { usageCount: 'increment' }
+        }));
       });
 
-      // Update local state
+      addDoc(collection(firestore, "scans"), scanData).catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'scans',
+          operation: 'create',
+          requestResourceData: scanData
+        }));
+      });
+
       setUsage(prev => prev ? { ...prev, usageCount: prev.usageCount + 1 } : null);
 
       toast({
-        title: "Text Extracted & Saved",
-        description: "Transcription completed and added to your history.",
+        title: "Text Extracted",
+        description: "Transcription completed successfully.",
       });
     } catch (error) {
       console.error("OCR Error:", error);

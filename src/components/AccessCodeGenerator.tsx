@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
+import { useFirestore, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 const USAGE_TIERS = [
@@ -27,39 +27,42 @@ export function AccessCodeGenerator() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const generateCode = async () => {
+  const generateCode = () => {
     setIsGenerating(true);
     
     const segment1 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const segment2 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const newCode = `SCRIBE-${segment1}-${segment2}`;
     const maxUses = parseInt(selectedLimit);
+    const codeData = {
+      code: newCode,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      description: `${selectedLimit === "-1" ? "Unlimited" : selectedLimit} Usage Pass`,
+      maxUses: maxUses,
+      usageCount: 0
+    };
 
-    try {
-      await setDoc(doc(firestore, "accessCodes", newCode), {
-        code: newCode,
-        isActive: true,
-        createdAt: serverTimestamp(),
-        description: `${selectedLimit === "-1" ? "Unlimited" : selectedLimit} Usage Pass`,
-        maxUses: maxUses,
-        usageCount: 0
+    const docRef = doc(firestore, "accessCodes", newCode);
+    
+    setDoc(docRef, codeData)
+      .then(() => {
+        setLastCode(newCode);
+        toast({
+          title: "Code Generated",
+          description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added.`,
+        });
+      })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'create',
+          requestResourceData: codeData
+        }));
+      })
+      .finally(() => {
+        setIsGenerating(false);
       });
-
-      setLastCode(newCode);
-      toast({
-        title: "Code Generated",
-        description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added.`,
-      });
-    } catch (error) {
-      console.error("Generation Error:", error);
-      toast({
-        variant: "destructive",
-        title: "Generation Failed",
-        description: "Failed to create the code in the database.",
-      });
-    } finally {
-      setIsGenerating(false);
-    }
   };
 
   const copyToClipboard = () => {
