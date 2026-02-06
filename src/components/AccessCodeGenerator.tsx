@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState } from "react";
-import { Plus, Copy, Check, Loader2, ShieldCheck, Zap } from "lucide-react";
+import { Plus, Copy, Check, Loader2, ShieldCheck, Zap, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,16 +25,19 @@ export function AccessCodeGenerator() {
   const [lastCode, setLastCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [selectedLimit, setSelectedLimit] = useState("10");
+  const [error, setError] = useState<string | null>(null);
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const generateCode = () => {
+  const generateCode = async () => {
     setIsGenerating(true);
+    setError(null);
     
     const segment1 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const segment2 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const newCode = `SCRIBE-${segment1}-${segment2}`;
     const maxUses = parseInt(selectedLimit);
+    
     const codeData = {
       code: newCode,
       isActive: true,
@@ -45,24 +49,35 @@ export function AccessCodeGenerator() {
 
     const docRef = doc(firestore, "accessCodes", newCode);
     
-    setDoc(docRef, codeData)
-      .then(() => {
-        setLastCode(newCode);
-        toast({
-          title: "Code Generated",
-          description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added.`,
-        });
-      })
-      .catch(async () => {
+    try {
+      await setDoc(docRef, codeData);
+      setLastCode(newCode);
+      toast({
+        title: "Code Generated",
+        description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added.`,
+      });
+    } catch (err: any) {
+      console.error("Firestore Error:", err);
+      const errorMessage = err.message || "Failed to create access code.";
+      setError(errorMessage);
+      
+      // Emit specialized permission error if applicable
+      if (err.code === 'permission-denied' || err.message?.includes('permission')) {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: docRef.path,
           operation: 'create',
           requestResourceData: codeData
         }));
-      })
-      .finally(() => {
-        setIsGenerating(false);
-      });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Generation Error",
+          description: errorMessage,
+        });
+      }
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const copyToClipboard = () => {
@@ -107,8 +122,15 @@ export function AccessCodeGenerator() {
           </Select>
         </div>
 
+        {error && (
+          <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-start gap-2 text-xs text-destructive animate-in fade-in slide-in-from-top-1">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <p className="line-clamp-2">{error}</p>
+          </div>
+        )}
+
         {lastCode ? (
-          <div className="flex items-center gap-2 p-3 bg-white border rounded-lg font-mono text-sm justify-between fade-in">
+          <div className="flex items-center gap-2 p-3 bg-white border rounded-lg font-mono text-sm justify-between animate-in zoom-in-95">
             <span className="font-bold text-primary">{lastCode}</span>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={copyToClipboard}>
               {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
