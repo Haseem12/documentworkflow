@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "AccessCode": {
@@ -32,6 +33,35 @@
         "maxUses",
         "usageCount"
       ]
+    },
+    "Scan": {
+      "title": "Scan",
+      "description": "A record of a successful image-to-text transcription.",
+      "type": "object",
+      "properties": {
+        "codeId": {
+          "type": "string",
+          "description": "The access code used for this scan."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Data URI or URL of the image scanned."
+        },
+        "extractedText": {
+          "type": "string",
+          "description": "The text extracted from the image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the scan."
+        }
+      },
+      "required": [
+        "codeId",
+        "extractedText",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -43,6 +73,10 @@
     "/accessCodes/{codeId}": {
       "schema": "AccessCode",
       "description": "Collection of valid subscription and tracking codes."
+    },
+    "/scans/{scanId}": {
+      "schema": "Scan",
+      "description": "Historical record of transcriptions performed using access codes."
     }
   }
 }

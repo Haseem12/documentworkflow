@@ -1,15 +1,26 @@
+
 "use client";
 
 import { useState } from "react";
 import { UploadSection } from "./UploadSection";
 import { TextOutput } from "./TextOutput";
+import { ScanHistory } from "./ScanHistory";
 import { createWorker } from "tesseract.js";
 import { useToast } from "@/hooks/use-toast";
 import { formatExtractedText } from "@/ai/flows/format-extracted-text";
-import { Loader2, Lock, Zap } from "lucide-react";
+import { Loader2, Zap, History } from "lucide-react";
 import { AccessCodeGate } from "./AccessCodeGate";
 import { Badge } from "@/components/ui/badge";
-import { getFirestore, doc, updateDoc, increment, getDoc } from "firebase/firestore";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  getFirestore, 
+  doc, 
+  updateDoc, 
+  increment, 
+  collection, 
+  addDoc, 
+  serverTimestamp 
+} from "firebase/firestore";
 
 export function ImageScribeApp() {
   const [image, setImage] = useState<string | null>(null);
@@ -33,10 +44,18 @@ export function ImageScribeApp() {
     }
   };
 
+  const handleHistorySelection = (text: string, imageSrc: string | null) => {
+    setExtractedText(text);
+    setImage(imageSrc);
+    toast({
+      title: "Scan Loaded",
+      description: "Previous scan has been loaded from history.",
+    });
+  };
+
   const performOCR = async (imageSrc: string) => {
     if (!verifiedCode || !usage) return;
 
-    // Check usage locally first
     if (usage.maxUses !== -1 && usage.usageCount >= usage.maxUses) {
       toast({
         variant: "destructive",
@@ -51,22 +70,32 @@ export function ImageScribeApp() {
     try {
       const worker = await createWorker('eng');
       const ret = await worker.recognize(imageSrc);
-      setExtractedText(ret.data.text);
+      const text = ret.data.text;
+      setExtractedText(text);
       await worker.terminate();
       
-      // Update usage in Firestore
       const db = getFirestore();
+      
+      // 1. Update usage in Firestore
       const codeRef = doc(db, "accessCodes", verifiedCode);
       await updateDoc(codeRef, {
         usageCount: increment(1)
+      });
+
+      // 2. Save scan to history
+      await addDoc(collection(db, "scans"), {
+        codeId: verifiedCode,
+        imageUrl: imageSrc,
+        extractedText: text,
+        createdAt: serverTimestamp()
       });
 
       // Update local state
       setUsage(prev => prev ? { ...prev, usageCount: prev.usageCount + 1 } : null);
 
       toast({
-        title: "Text Extracted",
-        description: "Successfully retrieved text from the image.",
+        title: "Text Extracted & Saved",
+        description: "Transcription completed and added to your history.",
       });
     } catch (error) {
       console.error("OCR Error:", error);
@@ -113,8 +142,8 @@ export function ImageScribeApp() {
 
   return (
     <div className="w-full space-y-8 fade-in">
-      <div className="flex justify-between items-center bg-white/50 p-4 rounded-xl border border-primary/10">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white/50 p-4 rounded-xl border border-primary/10 gap-4">
+        <div className="flex flex-wrap items-center gap-4">
            <Badge variant="outline" className="px-3 py-1 gap-2 border-green-200 bg-green-50 text-green-700">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
             Active: {verifiedCode}
@@ -131,20 +160,34 @@ export function ImageScribeApp() {
         </Button>
       </div>
 
-      <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        <div className="space-y-6">
-          <UploadSection 
-            onImageSelect={handleImageSelect} 
-            isProcessing={isProcessing} 
-            currentImage={image}
-          />
-          
-          {isProcessing && (
-            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-white/50 space-y-4">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-muted-foreground animate-pulse">Running OCR extraction...</p>
-            </div>
-          )}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          <Tabs defaultValue="new" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="new">New Transcription</TabsTrigger>
+              <TabsTrigger value="history" className="flex items-center gap-2">
+                <History className="w-4 h-4" />
+                History
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="new" className="space-y-6">
+              <UploadSection 
+                onImageSelect={handleImageSelect} 
+                isProcessing={isProcessing} 
+                currentImage={image}
+              />
+              
+              {isProcessing && (
+                <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-white/50 space-y-4">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  <p className="text-muted-foreground animate-pulse">Running OCR extraction...</p>
+                </div>
+              )}
+            </TabsContent>
+            <TabsContent value="history">
+              <ScanHistory code={verifiedCode} onSelectScan={handleHistorySelection} />
+            </TabsContent>
+          </Tabs>
         </div>
 
         <div className="space-y-6">
