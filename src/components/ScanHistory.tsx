@@ -20,8 +20,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { useFirestore } from "@/firebase";
+import { cn } from "@/lib/utils";
 
 interface Scan {
   id: string;
@@ -141,17 +143,5 @@ export function ScanHistory({ onSelectScan }: ScanHistoryProps) {
         </ScrollArea>
       </CardContent>
     </Card>
-  );
-}
-
-function Badge({ children, className, variant }: { children: React.ReactNode, className?: string, variant?: string }) {
-  return (
-    <span className={cn(
-      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset",
-      variant === "outline" ? "bg-muted/50 text-muted-foreground ring-border/50" : "bg-primary/10 text-primary ring-primary/20",
-      className
-    )}>
-      {children}
-    </span>
   );
 }
