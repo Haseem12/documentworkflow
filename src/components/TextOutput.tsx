@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Wand2, Check, RefreshCcw, Type, Download, FileText } from "lucide-react";
+import { Copy, Wand2, Check, RefreshCcw, Type, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -98,13 +98,14 @@ export function TextOutput({ text, setText, isProcessing, isFormatting, onFormat
           )}
         </div>
       </CardHeader>
-      <CardContent className="flex-grow p-0 overflow-hidden min-h-[400px]">
+      <CardContent className="flex-grow p-0 overflow-hidden min-h-[600px] lg:min-h-[800px]">
         <div className="relative h-full flex flex-col">
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Text will appear here after extraction..."
             className="flex-grow rounded-none border-0 border-t border-b resize-none p-6 font-mono text-sm leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0 bg-white"
+            style={{ height: '100%' }}
             disabled={isProcessing || isFormatting}
           />
           {isFormatting && (

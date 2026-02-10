@@ -17,6 +17,12 @@ import {
 } from "firebase/firestore";
 import { useFirestore, errorEmitter, FirestorePermissionError } from "@/firebase";
 
+// Import PDF.js
+import * as pdfjsLib from 'pdfjs-dist';
+
+// We need to set the worker source for PDF.js
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+
 export function ImageScribeApp() {
   const [image, setImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string>("");
@@ -25,11 +31,14 @@ export function ImageScribeApp() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const handleImageSelect = async (imageData: string) => {
-    setImage(imageData);
+  const handleFileSelect = async (fileData: string, isPdf: boolean) => {
+    setImage(fileData);
     setExtractedText("");
-    if (imageData) {
-      await performOCR(imageData);
+    
+    if (isPdf) {
+      await performPdfOCR(fileData);
+    } else if (fileData) {
+      await performOCR(fileData);
     }
   };
 
@@ -40,6 +49,42 @@ export function ImageScribeApp() {
       title: "Scan Loaded",
       description: "Previous scan has been loaded from history.",
     });
+  };
+
+  const performPdfOCR = async (pdfDataUrl: string) => {
+    setIsProcessing(true);
+    try {
+      // Load PDF
+      const loadingTask = pdfjsLib.getDocument(pdfDataUrl);
+      const pdf = await loadingTask.promise;
+      
+      // Get the first page
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 2.0 });
+      
+      // Prepare canvas
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+
+      if (!context) throw new Error("Could not create canvas context");
+
+      // Render PDF page to canvas
+      await page.render({ canvasContext: context, viewport: viewport }).promise;
+      
+      // Use canvas for OCR
+      await performOCR(canvas.toDataURL('image/jpeg'));
+      
+    } catch (error) {
+      console.error("PDF Processing Error:", error);
+      toast({
+        variant: "destructive",
+        title: "PDF Processing Failed",
+        description: "Could not read the PDF document.",
+      });
+      setIsProcessing(false);
+    }
   };
 
   const performOCR = async (imageSrc: string) => {
@@ -75,7 +120,7 @@ export function ImageScribeApp() {
       toast({
         variant: "destructive",
         title: "Extraction Failed",
-        description: "Could not read text from the image.",
+        description: "Could not read text from the file.",
       });
     } finally {
       setIsProcessing(false);
@@ -110,7 +155,7 @@ export function ImageScribeApp() {
   return (
     <div className="w-full space-y-8 fade-in">
       <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-1 space-y-6">
           <Tabs defaultValue="new" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
               <TabsTrigger value="new">New Transcription</TabsTrigger>
@@ -121,7 +166,7 @@ export function ImageScribeApp() {
             </TabsList>
             <TabsContent value="new" className="space-y-6">
               <UploadSection 
-                onImageSelect={handleImageSelect} 
+                onImageSelect={handleFileSelect} 
                 isProcessing={isProcessing} 
                 currentImage={image}
               />
@@ -139,7 +184,7 @@ export function ImageScribeApp() {
           </Tabs>
         </div>
 
-        <div className="space-y-6">
+        <div className="lg:col-span-2 space-y-6">
           <TextOutput 
             text={extractedText} 
             setText={setExtractedText}

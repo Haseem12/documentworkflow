@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Upload, Link as LinkIcon, Image as ImageIcon, X, Camera, Zap } from "lucide-react";
+import { Upload, Link as LinkIcon, Image as ImageIcon, X, Camera, Zap, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 interface UploadSectionProps {
-  onImageSelect: (data: string) => void;
+  onImageSelect: (data: string, isPdf: boolean) => void;
   isProcessing: boolean;
   currentImage: string | null;
 }
@@ -48,7 +48,6 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
       };
       getCameraPermission();
     } else {
-      // Stop camera stream when leaving camera tab
       if (videoRef.current && videoRef.current.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => track.stop());
@@ -58,11 +57,23 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
   }, [activeTab, toast]);
 
   const handleFile = (file: File) => {
-    if (file && file.type.startsWith("image/")) {
+    if (file) {
+      const isPdf = file.type === "application/pdf";
+      const isImage = file.type.startsWith("image/");
+      
+      if (!isPdf && !isImage) {
+        toast({
+          variant: "destructive",
+          title: "Invalid File Type",
+          description: "Please upload an image or a PDF document.",
+        });
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         if (e.target?.result) {
-          onImageSelect(e.target.result as string);
+          onImageSelect(e.target.result as string, isPdf);
         }
       };
       reader.readAsDataURL(file);
@@ -88,7 +99,7 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
   const handleUrlSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (url.trim()) {
-      onImageSelect(url.trim());
+      onImageSelect(url.trim(), url.toLowerCase().endsWith(".pdf"));
       setShowUrlInput(false);
       setUrl("");
     }
@@ -103,8 +114,8 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
       if (ctx) {
         ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL("image/jpeg");
-        onImageSelect(dataUrl);
-        setActiveTab("upload"); // Switch back to see the preview
+        onImageSelect(dataUrl, false);
+        setActiveTab("upload");
       }
     }
   };
@@ -114,25 +125,32 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
       <CardHeader className="pb-2">
         <CardTitle className="font-headline text-primary flex items-center gap-2">
           <ImageIcon className="w-5 h-5 text-accent" />
-          Source Image
+          Source Document
         </CardTitle>
         <CardDescription>
-          Upload a file, capture from camera, or use a URL.
+          Upload a file (Image or PDF), capture from camera, or use a URL.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {currentImage ? (
           <div className="relative group rounded-lg overflow-hidden border bg-muted aspect-video flex items-center justify-center">
-            <img 
-              src={currentImage} 
-              alt="Uploaded source" 
-              className="max-h-full max-w-full object-contain"
-            />
+            {currentImage.startsWith("data:application/pdf") ? (
+              <div className="flex flex-col items-center gap-4 text-muted-foreground">
+                <FileText className="w-16 h-16" />
+                <p className="text-sm font-medium">PDF Document Ready</p>
+              </div>
+            ) : (
+              <img 
+                src={currentImage} 
+                alt="Uploaded source" 
+                className="max-h-full max-w-full object-contain"
+              />
+            )}
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
               <Button 
                 variant="destructive" 
                 size="sm" 
-                onClick={() => onImageSelect("")}
+                onClick={() => onImageSelect("", false)}
                 disabled={isProcessing}
               >
                 <X className="w-4 h-4 mr-2" />
@@ -176,8 +194,8 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
                   <Upload className="w-8 h-8" />
                 </div>
-                <h3 className="font-medium text-lg mb-1">Click or drag image here</h3>
-                <p className="text-sm text-muted-foreground mb-4">PNG, JPG, WEBP up to 10MB</p>
+                <h3 className="font-medium text-lg mb-1">Click or drag files here</h3>
+                <p className="text-sm text-muted-foreground mb-4">PNG, JPG, PDF up to 10MB</p>
               </div>
             </TabsContent>
 
@@ -217,12 +235,12 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
                 disabled={isProcessing}
               >
                 <LinkIcon className="w-4 h-4" />
-                Upload from URL
+                Use Document URL
               </Button>
             ) : (
               <form onSubmit={handleUrlSubmit} className="flex gap-2 animate-in slide-in-from-top-1">
                 <Input
-                  placeholder="https://example.com/image.jpg"
+                  placeholder="https://example.com/file.pdf"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   autoFocus
@@ -243,7 +261,7 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
           type="file"
           ref={fileInputRef}
           className="hidden"
-          accept="image/*"
+          accept="image/*,application/pdf"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) handleFile(file);
