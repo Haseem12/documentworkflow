@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Upload, Link as LinkIcon, Image as ImageIcon, X, Camera, Zap, FileText } from "lucide-react";
+import { Upload, Link as LinkIcon, ImageIcon, X, Camera, Zap, FileText, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -121,63 +120,56 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
   };
 
   return (
-    <Card className="overflow-hidden border-2 transition-all bg-white shadow-sm">
-      <CardHeader className="pb-2">
-        <CardTitle className="font-headline text-primary flex items-center gap-2">
-          <ImageIcon className="w-5 h-5 text-accent" />
+    <Card className="overflow-hidden border border-border bg-white shadow-sm rounded-2xl">
+      <CardHeader className="pb-3 px-4 pt-4">
+        <CardTitle className="text-sm font-bold flex items-center gap-2 uppercase tracking-wider text-muted-foreground">
+          <ImageIcon className="w-4 h-4" />
           Source Document
         </CardTitle>
-        <CardDescription>
-          Upload a file (Image or PDF), capture from camera, or use a URL.
-        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 px-4 pb-4">
         {currentImage ? (
-          <div className="relative group rounded-lg overflow-hidden border bg-muted aspect-video flex items-center justify-center">
+          <div className="relative group rounded-xl overflow-hidden border-2 border-primary/10 bg-muted/30 aspect-[4/3] flex items-center justify-center">
             {currentImage.startsWith("data:application/pdf") ? (
-              <div className="flex flex-col items-center gap-4 text-muted-foreground">
-                <FileText className="w-16 h-16" />
-                <p className="text-sm font-medium">PDF Document Ready</p>
+              <div className="flex flex-col items-center gap-3 text-primary">
+                <FileText className="w-12 h-12" />
+                <p className="text-xs font-bold uppercase tracking-widest">PDF Ready</p>
               </div>
             ) : (
               <img 
                 src={currentImage} 
-                alt="Uploaded source" 
+                alt="Source preview" 
                 className="max-h-full max-w-full object-contain"
               />
             )}
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-4">
               <Button 
-                variant="destructive" 
+                variant="outline" 
                 size="sm" 
+                className="w-full gap-2 border-primary/20 hover:bg-primary/5"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isProcessing}
+              >
+                <Upload className="w-4 h-4" />
+                New Document
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="w-full text-destructive hover:bg-destructive/5"
                 onClick={() => onImageSelect("", false)}
                 disabled={isProcessing}
               >
                 <X className="w-4 h-4 mr-2" />
-                Remove
-              </Button>
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isProcessing}
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                Replace
+                Discard
               </Button>
             </div>
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4">
-              <TabsTrigger value="upload" className="gap-2">
-                <Upload className="w-4 h-4" />
-                Upload
-              </TabsTrigger>
-              <TabsTrigger value="camera" className="gap-2">
-                <Camera className="w-4 h-4" />
-                Camera
-              </TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 mb-4 h-8">
+              <TabsTrigger value="upload" className="text-[10px] uppercase font-bold">Files</TabsTrigger>
+              <TabsTrigger value="camera" className="text-[10px] uppercase font-bold">Camera</TabsTrigger>
             </TabsList>
 
             <TabsContent value="upload">
@@ -186,71 +178,67 @@ export function UploadSection({ onImageSelect, isProcessing, currentImage }: Upl
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 className={cn(
-                  "border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center text-center transition-all cursor-pointer",
-                  isDragging ? "border-accent bg-accent/5" : "border-muted-foreground/20 hover:border-primary/50 hover:bg-primary/5"
+                  "border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center transition-all cursor-pointer",
+                  isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/10 hover:border-primary/30 hover:bg-muted/30"
                 )}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
-                  <Upload className="w-8 h-8" />
-                </div>
-                <h3 className="font-medium text-lg mb-1">Click or drag files here</h3>
-                <p className="text-sm text-muted-foreground mb-4">PNG, JPG, PDF up to 10MB</p>
+                <Upload className="w-8 h-8 text-muted-foreground/40 mb-3" />
+                <h3 className="font-semibold text-sm mb-1">Click to Upload</h3>
+                <p className="text-[10px] text-muted-foreground uppercase font-medium">JPG, PNG, PDF up to 10MB</p>
               </div>
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-4">
-              <div className="relative rounded-xl overflow-hidden bg-black aspect-video flex items-center justify-center">
+              <div className="relative rounded-xl overflow-hidden bg-black aspect-[4/3] flex items-center justify-center group">
                 <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                 {hasCameraPermission === false && (
-                  <div className="absolute inset-0 flex items-center justify-center p-6 bg-black/80">
-                    <Alert variant="destructive">
-                      <AlertTitle>Camera Access Required</AlertTitle>
-                      <AlertDescription>
-                        Please allow camera access in your browser to use this feature.
-                      </AlertDescription>
-                    </Alert>
+                  <div className="absolute inset-0 flex items-center justify-center p-6 bg-black/90 text-center">
+                    <p className="text-[11px] text-white/70 font-medium">Camera access required for live capture.</p>
                   </div>
                 )}
+                <div className="absolute bottom-4 inset-x-4">
+                  <Button 
+                    size="sm"
+                    className="w-full gap-2 bg-white text-black hover:bg-white/90 shadow-xl font-bold" 
+                    onClick={capturePhoto}
+                    disabled={!hasCameraPermission || isProcessing}
+                  >
+                    <Zap className="w-3.5 h-3.5 fill-current" />
+                    Snap Document
+                  </Button>
+                </div>
               </div>
-              <Button 
-                className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90" 
-                onClick={capturePhoto}
-                disabled={!hasCameraPermission || isProcessing}
-              >
-                <Zap className="w-4 h-4 fill-current" />
-                Snap Photo
-              </Button>
             </TabsContent>
           </Tabs>
         )}
 
         {!currentImage && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pt-2">
             {!showUrlInput ? (
               <Button 
-                variant="outline" 
-                className="w-full gap-2 text-muted-foreground hover:text-primary" 
+                variant="ghost" 
+                className="w-full gap-2 text-[10px] uppercase font-bold text-muted-foreground hover:text-primary" 
                 onClick={() => setShowUrlInput(true)}
                 disabled={isProcessing}
               >
-                <LinkIcon className="w-4 h-4" />
-                Use Document URL
+                <Globe className="w-3 h-3" />
+                Or Import via URL
               </Button>
             ) : (
-              <form onSubmit={handleUrlSubmit} className="flex gap-2 animate-in slide-in-from-top-1">
+              <form onSubmit={handleUrlSubmit} className="flex gap-2 animate-in slide-in-from-top-2">
                 <Input
-                  placeholder="https://example.com/file.pdf"
+                  placeholder="https://..."
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   autoFocus
-                  className="flex-grow"
+                  className="flex-grow h-8 text-xs bg-muted/50 border-0"
                 />
-                <Button type="submit" size="sm" className="bg-primary text-white">
-                  Go
+                <Button type="submit" size="sm" className="h-8 px-3">
+                  <LinkIcon className="w-3 h-3" />
                 </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setShowUrlInput(false)}>
-                  <X className="w-4 h-4" />
+                <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => setShowUrlInput(false)}>
+                  <X className="w-3 h-3" />
                 </Button>
               </form>
             )}

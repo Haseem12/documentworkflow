@@ -1,14 +1,14 @@
-
 "use client";
 
 import { useState } from "react";
-import { Copy, Wand2, Check, RefreshCcw, Type, Download } from "lucide-react";
+import { Copy, Wand2, Check, RefreshCcw, Type, Download, Share2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { Separator } from "@/components/ui/separator";
 
 interface TextOutputProps {
   text: string;
@@ -26,8 +26,8 @@ export function TextOutput({ text, setText, isProcessing, isFormatting, onFormat
     navigator.clipboard.writeText(text);
     setCopied(true);
     toast({
-      title: "Copied to clipboard",
-      description: "Transcription text has been copied.",
+      title: "Text Copied",
+      description: "Transcription has been copied to your clipboard.",
     });
     setTimeout(() => setCopied(false), 2000);
   };
@@ -36,106 +36,130 @@ export function TextOutput({ text, setText, isProcessing, isFormatting, onFormat
     const element = document.createElement("a");
     const file = new Blob([text], { type: 'text/plain' });
     element.href = URL.createObjectURL(file);
-    element.download = `transcription-${new Date().getTime()}.txt`;
+    element.download = `scribe-export-${new Date().getTime()}.txt`;
     document.body.appendChild(element);
     element.click();
     document.body.removeChild(element);
     toast({
-      title: "Download Started",
-      description: "Your transcription is being saved as a .txt file.",
+      title: "Export Successful",
+      description: "Document saved as plain text file.",
     });
   };
 
+  const wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
+
   return (
-    <Card className="h-full flex flex-col border-2 overflow-hidden bg-white shadow-sm">
-      <CardHeader className="flex-row items-center justify-between space-y-0 pb-4">
-        <div className="space-y-1">
-          <CardTitle className="font-headline text-primary flex items-center gap-2">
-            <Type className="w-5 h-5 text-accent" />
-            Extracted Text
-          </CardTitle>
-          <CardDescription>
-            Edit or polish your results.
-          </CardDescription>
+    <Card className="h-full flex flex-col border border-border overflow-hidden bg-white editor-shadow rounded-2xl">
+      <CardHeader className="flex-row items-center justify-between space-y-0 px-6 py-4 border-b bg-muted/5">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-accent/10 rounded-lg">
+            <Type className="w-4 h-4 text-accent-foreground" />
+          </div>
+          <div>
+            <CardTitle className="text-sm font-bold tracking-tight">Transcription Editor</CardTitle>
+            <CardDescription className="text-[10px] font-medium uppercase tracking-wider">
+              {text ? 'Editing Extraction' : 'Awaiting Source'}
+            </CardDescription>
+          </div>
         </div>
-        <div className="flex gap-2">
+        
+        <div className="flex items-center gap-2">
           {text && (
-            <TooltipProvider>
-              <div className="flex gap-2">
+            <div className="flex items-center gap-1">
+              <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      onClick={handleDownload}
-                      className="hover:bg-primary/5"
-                    >
+                    <Button variant="ghost" size="icon" onClick={handleDownload} className="h-8 w-8 hover:bg-primary/5">
                       <Download className="w-4 h-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Download TXT</p>
-                  </TooltipContent>
+                  <TooltipContent><p className="text-[10px]">Download TXT</p></TooltipContent>
                 </Tooltip>
                 
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button 
-                      variant="outline" 
+                      variant="ghost" 
                       size="icon" 
                       onClick={handleCopy}
-                      className={copied ? "text-green-600 border-green-200 bg-green-50" : "hover:bg-primary/5"}
+                      className={cn("h-8 w-8", copied ? "text-green-600" : "hover:bg-primary/5")}
                     >
                       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Copy to Clipboard</p>
-                  </TooltipContent>
+                  <TooltipContent><p className="text-[10px]">Copy Text</p></TooltipContent>
                 </Tooltip>
-              </div>
-            </TooltipProvider>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex-grow p-0 overflow-hidden min-h-[600px] lg:min-h-[800px]">
-        <div className="relative h-full flex flex-col">
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Text will appear here after extraction..."
-            className="flex-grow rounded-none border-0 border-t border-b resize-none p-6 font-mono text-sm leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0 bg-white"
-            style={{ height: '100%' }}
-            disabled={isProcessing || isFormatting}
-          />
-          {isFormatting && (
-            <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px] flex items-center justify-center z-10">
-              <div className="flex flex-col items-center gap-4 bg-white p-8 rounded-2xl shadow-2xl border border-accent/30 animate-in zoom-in-95">
-                <RefreshCcw className="w-12 h-12 animate-spin text-accent" />
-                <p className="font-semibold text-primary">AI is polishing your text...</p>
-              </div>
+
+                <Separator orientation="vertical" className="h-4 mx-1" />
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/5">
+                      <Share2 className="w-4 h-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent><p className="text-[10px]">Share Result</p></TooltipContent>
+                </Tooltip>
+
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </TooltipProvider>
             </div>
           )}
         </div>
+      </CardHeader>
+
+      <CardContent className="flex-grow p-0 relative min-h-[500px] md:min-h-[700px]">
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Transcription will appear here automatically once a source is provided..."
+          className="h-full w-full rounded-none border-0 resize-none p-8 font-mono text-sm leading-relaxed focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent placeholder:text-muted-foreground/40 placeholder:font-sans placeholder:text-base"
+          disabled={isProcessing || isFormatting}
+        />
+        
+        {isFormatting && (
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-[4px] flex items-center justify-center z-20">
+            <div className="flex flex-col items-center gap-4 animate-in zoom-in-95 duration-300">
+              <div className="relative">
+                <RefreshCcw className="w-12 h-12 animate-spin text-primary opacity-20" />
+                <Wand2 className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+              </div>
+              <p className="text-xs font-bold text-primary uppercase tracking-widest">Applying AI Polish...</p>
+            </div>
+          </div>
+        )}
+
+        {isProcessing && !isFormatting && (
+          <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center z-10">
+            <div className="bg-white/90 p-4 rounded-xl shadow-xl border border-primary/10 flex items-center gap-3">
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Live Transcribing...</span>
+            </div>
+          </div>
+        )}
       </CardContent>
-      <CardFooter className="p-4 bg-muted/20 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          {text ? (
-            <Badge variant="secondary" className="bg-primary/10 text-primary font-medium">
-              {text.split(/\s+/).filter(w => w.length > 0).length} words
-            </Badge>
-          ) : (
-             <span className="text-xs text-muted-foreground italic">Ready for extraction</span>
+
+      <CardFooter className="px-6 py-4 border-t bg-muted/5 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Badge variant="outline" className="border-border/50 text-muted-foreground font-mono text-[10px] py-0.5">
+            {wordCount} WORDS
+          </Badge>
+          {text && (
+             <Badge variant="secondary" className="bg-green-500/10 text-green-600 border-green-200 text-[10px] py-0.5">
+                VERIFIED
+             </Badge>
           )}
         </div>
         
         <Button 
           onClick={() => onFormat()} 
           disabled={!text || isProcessing || isFormatting}
-          className="bg-accent text-accent-foreground hover:bg-accent/90 glow-amber border-0 font-bold gap-2 transition-all active:scale-95 shadow-lg"
+          className="bg-primary text-white hover:bg-primary/90 shadow-lg shadow-primary/20 font-bold px-6 h-10 gap-2 transition-all active:scale-95 rounded-xl"
         >
-          <Wand2 className="w-4 h-4 fill-current" />
-          AI Format
+          <Wand2 className="w-4 h-4" />
+          Refine with AI
         </Button>
       </CardFooter>
     </Card>
