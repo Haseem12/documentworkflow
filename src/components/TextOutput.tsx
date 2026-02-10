@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Wand2, Check, RefreshCcw, Type, Download, Share2, MoreHorizontal } from "lucide-react";
+import { Copy, Wand2, Check, RefreshCcw, Type, Download, Share2, MoreHorizontal, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface TextOutputProps {
   text: string;
