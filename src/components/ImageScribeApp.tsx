@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -7,35 +8,22 @@ import { ScanHistory } from "./ScanHistory";
 import { createWorker } from "tesseract.js";
 import { useToast } from "@/hooks/use-toast";
 import { formatExtractedText } from "@/ai/flows/format-extracted-text";
-import { Loader2, Zap, History } from "lucide-react";
-import { AccessCodeGate } from "./AccessCodeGate";
-import { Badge } from "@/components/ui/badge";
+import { Loader2, History } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-  doc, 
-  updateDoc, 
-  increment, 
   collection, 
   addDoc, 
   serverTimestamp 
 } from "firebase/firestore";
 import { useFirestore, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { Button } from "@/components/ui/button";
 
 export function ImageScribeApp() {
   const [image, setImage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
-  const [verifiedCode, setVerifiedCode] = useState<string | null>(null);
-  const [usage, setUsage] = useState<{ maxUses: number; usageCount: number } | null>(null);
   const firestore = useFirestore();
   const { toast } = useToast();
-
-  const handleVerified = (code: string, usageInfo: { maxUses: number; usageCount: number }) => {
-    setVerifiedCode(code);
-    setUsage(usageInfo);
-  };
 
   const handleImageSelect = async (imageData: string) => {
     setImage(imageData);
@@ -55,18 +43,6 @@ export function ImageScribeApp() {
   };
 
   const performOCR = async (imageSrc: string) => {
-    if (!verifiedCode || !usage) return;
-
-    if (usage.maxUses !== -1 && usage.usageCount >= usage.maxUses) {
-      toast({
-        variant: "destructive",
-        title: "Limit Reached",
-        description: "Your code has no more uses remaining.",
-      });
-      setVerifiedCode(null);
-      return;
-    }
-    
     setIsProcessing(true);
     try {
       const worker = await createWorker('eng');
@@ -75,25 +51,13 @@ export function ImageScribeApp() {
       setExtractedText(text);
       await worker.terminate();
       
-      const codeRef = doc(firestore, "accessCodes", verifiedCode);
       const scanData = {
-        codeId: verifiedCode,
         imageUrl: imageSrc,
         extractedText: text,
         createdAt: serverTimestamp()
       };
 
-      // Background update without blocking the UI
-      updateDoc(codeRef, {
-        usageCount: increment(1)
-      }).catch(async () => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: codeRef.path,
-          operation: 'update',
-          requestResourceData: { usageCount: 'increment' }
-        }));
-      });
-
+      // Save scan to history
       addDoc(collection(firestore, "scans"), scanData).catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: 'scans',
@@ -101,8 +65,6 @@ export function ImageScribeApp() {
           requestResourceData: scanData
         }));
       });
-
-      setUsage(prev => prev ? { ...prev, usageCount: prev.usageCount + 1 } : null);
 
       toast({
         title: "Text Extracted",
@@ -145,32 +107,8 @@ export function ImageScribeApp() {
     }
   };
 
-  if (!verifiedCode) {
-    return <AccessCodeGate onVerified={handleVerified} />;
-  }
-
-  const remaining = usage && usage.maxUses !== -1 ? usage.maxUses - usage.usageCount : "Unlimited";
-
   return (
     <div className="w-full space-y-8 fade-in">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white/50 p-4 rounded-xl border border-primary/10 gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-           <Badge variant="outline" className="px-3 py-1 gap-2 border-green-200 bg-green-50 text-green-700">
-            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            Active: {verifiedCode}
-          </Badge>
-          <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-            <Zap className="w-4 h-4 text-accent" />
-            <span>
-              Remaining: <span className="text-primary font-bold">{remaining}</span>
-            </span>
-          </div>
-        </div>
-        <Button variant="ghost" size="sm" onClick={() => setVerifiedCode(null)}>
-          Switch Code
-        </Button>
-      </div>
-
       <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-6">
           <Tabs defaultValue="new" className="w-full">
@@ -196,7 +134,7 @@ export function ImageScribeApp() {
               )}
             </TabsContent>
             <TabsContent value="history">
-              <ScanHistory code={verifiedCode} onSelectScan={handleHistorySelection} />
+              <ScanHistory onSelectScan={handleHistorySelection} />
             </TabsContent>
           </Tabs>
         </div>

@@ -1,6 +1,6 @@
+
 import { ImageScribeApp } from "@/components/ImageScribeApp";
 import { Header } from "@/components/Header";
-import { AccessCodeGenerator } from "@/components/AccessCodeGenerator";
 
 export default function Home() {
   return (
@@ -15,9 +15,6 @@ export default function Home() {
             ImageScribe uses powerful OCR and AI formatting to turn your images, documents, and snapshots into clean, actionable text.
           </p>
         </div>
-        
-        {/* Helper for development/demo purposes to generate codes */}
-        <AccessCodeGenerator />
         
         <ImageScribeApp />
       </div>

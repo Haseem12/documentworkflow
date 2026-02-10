@@ -1,10 +1,10 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { 
   collection, 
   query, 
-  where, 
   orderBy, 
   onSnapshot,
   limit
@@ -31,23 +31,19 @@ interface Scan {
 }
 
 interface ScanHistoryProps {
-  code: string;
   onSelectScan: (text: string, image: string | null) => void;
 }
 
-export function ScanHistory({ code, onSelectScan }: ScanHistoryProps) {
+export function ScanHistory({ onSelectScan }: ScanHistoryProps) {
   const [scans, setScans] = useState<Scan[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const firestore = useFirestore();
 
   useEffect(() => {
-    if (!code) return;
-
     const scansRef = collection(firestore, "scans");
     const q = query(
       scansRef,
-      where("codeId", "==", code),
       orderBy("createdAt", "desc"),
       limit(20)
     );
@@ -65,10 +61,10 @@ export function ScanHistory({ code, onSelectScan }: ScanHistoryProps) {
     });
 
     return () => unsubscribe();
-  }, [code, firestore]);
+  }, [firestore]);
 
   const filteredScans = scans.filter(scan => 
-    scan.extractedText.toLowerCase().includes(searchTerm.toLowerCase())
+    (scan.extractedText || "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -79,7 +75,7 @@ export function ScanHistory({ code, onSelectScan }: ScanHistoryProps) {
           Recent Scans
         </CardTitle>
         <CardDescription>
-          Access your last 20 transcriptions.
+          Access the last 20 transcriptions.
         </CardDescription>
         <div className="relative mt-2">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

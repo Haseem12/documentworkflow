@@ -1,48 +1,11 @@
 
 {
   "entities": {
-    "AccessCode": {
-      "title": "Access Code",
-      "description": "A unique code that grants access to the transcription service.",
-      "type": "object",
-      "properties": {
-        "code": {
-          "type": "string",
-          "description": "The unique tracking or subscription code."
-        },
-        "isActive": {
-          "type": "boolean",
-          "description": "Whether the code is currently valid for use."
-        },
-        "description": {
-          "type": "string",
-          "description": "Optional description of the subscription type."
-        },
-        "maxUses": {
-          "type": "integer",
-          "description": "Maximum number of allowed uses. -1 represents unlimited."
-        },
-        "usageCount": {
-          "type": "integer",
-          "description": "The current number of times this code has been used."
-        }
-      },
-      "required": [
-        "code",
-        "isActive",
-        "maxUses",
-        "usageCount"
-      ]
-    },
     "Scan": {
       "title": "Scan",
       "description": "A record of a successful image-to-text transcription.",
       "type": "object",
       "properties": {
-        "codeId": {
-          "type": "string",
-          "description": "The access code used for this scan."
-        },
         "imageUrl": {
           "type": "string",
           "description": "Data URI or URL of the image scanned."
@@ -58,7 +21,6 @@
         }
       },
       "required": [
-        "codeId",
         "extractedText",
         "createdAt"
       ]
@@ -70,13 +32,9 @@
     ]
   },
   "firestore": {
-    "/accessCodes/{codeId}": {
-      "schema": "AccessCode",
-      "description": "Collection of valid subscription and tracking codes."
-    },
     "/scans/{scanId}": {
       "schema": "Scan",
-      "description": "Historical record of transcriptions performed using access codes."
+      "description": "Historical record of transcriptions performed."
     }
   }
 }
