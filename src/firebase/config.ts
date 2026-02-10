@@ -1,6 +1,6 @@
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyD-placeholder-apiKey-for-nextn",
+  apiKey: "AIzaSyD-nextn-fbs-placeholder-key",
   authDomain: "nextn-fbs.firebaseapp.com",
   projectId: "nextn-fbs",
   storageBucket: "nextn-fbs.appspot.com",

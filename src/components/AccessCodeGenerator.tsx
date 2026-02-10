@@ -33,6 +33,7 @@ export function AccessCodeGenerator() {
     setIsGenerating(true);
     setError(null);
     
+    // 1. Generate the key string locally (No Firebase required for this part)
     const segment1 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const segment2 = Math.random().toString(36).substring(2, 6).toUpperCase();
     const newCode = `SCRIBE-${segment1}-${segment2}`;
@@ -47,6 +48,13 @@ export function AccessCodeGenerator() {
       usageCount: 0
     };
 
+    // 2. Persist to Firestore so the app can verify it later
+    if (!firestore || !firestore.type) {
+      setError("Firebase not initialized. Check your API key.");
+      setIsGenerating(false);
+      return;
+    }
+
     const docRef = doc(firestore, "accessCodes", newCode);
     
     try {
@@ -54,26 +62,19 @@ export function AccessCodeGenerator() {
       setLastCode(newCode);
       toast({
         title: "Code Generated",
-        description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added.`,
+        description: `New ${maxUses === -1 ? "unlimited" : maxUses + "-use"} code added to database.`,
       });
     } catch (err: any) {
       console.error("Firestore Error:", err);
-      const errorMessage = err.message || "Failed to create access code.";
+      const errorMessage = err.message || "Failed to save code to database.";
       setError(errorMessage);
       
-      // Emit specialized permission error if applicable
-      if (err.code === 'permission-denied' || err.message?.includes('permission')) {
+      if (err.code === 'permission-denied') {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: docRef.path,
           operation: 'create',
           requestResourceData: codeData
         }));
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Generation Error",
-          description: errorMessage,
-        });
       }
     } finally {
       setIsGenerating(false);
@@ -92,7 +93,7 @@ export function AccessCodeGenerator() {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto mb-12 border-dashed bg-muted/30">
+    <Card className="w-full max-w-md mx-auto mb-12 border-dashed bg-muted/30 shadow-sm">
       <CardHeader className="pb-4">
         <CardTitle className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
           <ShieldCheck className="w-4 h-4" />
